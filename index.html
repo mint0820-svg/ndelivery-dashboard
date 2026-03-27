@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N배송 직계약 영업 대시보드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#f5f5f3;--surface:#fff;--surface2:#f0efeb;
+  --border:rgba(0,0,0,.08);--border-md:rgba(0,0,0,.14);
+  --text:#1a1a18;--text2:#5f5e5a;--text3:#9a9994;
+  --green:#3B6D11;--green-bg:#EAF3DE;--green-t:#27500A;
+  --amber:#854F0B;--amber-bg:#FAEEDA;--amber-t:#633806;
+  --red:#A32D2D;--red-bg:#FCEBEB;--red-t:#791F1F;
+  --blue:#185FA5;--blue-bg:#E6F1FB;--blue-t:#0C447C;
+  --purple:#534AB7;--purple-bg:#EEEDFE;--purple-t:#3C3489;
+  --r:8px;--rl:12px;
+  --font:'Apple SD Gothic Neo','Malgun Gothic',-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13px;line-height:1.5}
+.app{min-height:100vh}
+
+/* HEADER */
+.header{background:var(--surface);border-bottom:.5px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:50}
+.hlogo{width:28px;height:28px;background:var(--text);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.htitle{font-size:14px;font-weight:700;margin-left:10px;letter-spacing:-.3px}
+.hchips{display:flex;gap:6px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;border:.5px solid var(--border-md);color:var(--text2);background:var(--surface2)}
+.chip.red{background:var(--red-bg);border-color:#F7C1C1;color:var(--red-t);font-weight:500}
+.chip.amber{background:var(--amber-bg);border-color:#FAC775;color:var(--amber-t);font-weight:500}
+.cdot{width:6px;height:6px;border-radius:50%}
+
+/* TAB NAV */
+.tab-nav{background:var(--surface);border-bottom:.5px solid var(--border);padding:0 24px;display:flex}
+.tab-btn{padding:12px 18px;font-size:13px;cursor:pointer;border:none;background:transparent;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-.5px;white-space:nowrap}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--text);font-weight:700;border-bottom-color:var(--text)}
+
+/* MAIN */
+.main{padding:20px 24px;max-width:1280px;margin:0 auto;width:100%}
+.panel{display:none}.panel.active{display:block}
+
+/* METRIC */
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.metric{background:var(--surface);border:.5px solid var(--border);border-radius:var(--rl);padding:14px 16px}
+.metric-label{font-size:11px;color:var(--text3);margin-bottom:5px}
+.metric-val{font-size:26px;font-weight:700;letter-spacing:-.5px}
+.metric-val.green{color:var(--green)}.metric-val.red{color:var(--red)}.metric-val.amber{color:var(--amber)}
+.metric-sub{font-size:11px;color:var(--text3);margin-top:3px}
+
+/* CARD */
+.card{background:var(--surface);border:.5px solid var(--border);border-radius:var(--rl);padding:16px 18px;margin-bottom:14px}
+.card-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px}
+
+/* ALERT */
+.alert{display:flex;gap:10px;padding:10px 14px;border-radius:var(--r);margin-bottom:12px;font-size:12px}
+.alert.red{background:var(--red-bg);border:.5px solid #F7C1C1;color:var(--red-t)}
+.alert.amber{background:var(--amber-bg);border:.5px solid #FAC775;color:var(--amber-t)}
+.alert-icon{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0;margin-top:1px}
+.alert.red .alert-icon{background:var(--red)}
+.alert.amber .alert-icon{background:var(--amber)}
+
+/* BADGE */
+.badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:500;white-space:nowrap}
+.badge.green{background:var(--green-bg);color:var(--green-t)}
+.badge.blue{background:var(--blue-bg);color:var(--blue-t)}
+.badge.amber{background:var(--amber-bg);color:var(--amber-t)}
+.badge.red{background:var(--red-bg);color:var(--red-t)}
+.badge.purple{background:var(--purple-bg);color:var(--purple-t)}
+.badge.gray{background:var(--surface2);color:var(--text2)}
+.tag-db{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600;background:var(--purple-bg);color:var(--purple-t);border:.5px solid #AFA9EC}
+.tag-n{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;color:var(--text3);border:.5px solid var(--border-md)}
+.sign-red{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:500;background:var(--red-bg);color:var(--red-t)}
+.sign-amber{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:500;background:var(--amber-bg);color:var(--amber-t)}
+.no-logi{background:var(--amber-bg);border-radius:3px;padding:2px 7px;font-size:11px;color:var(--amber-t);font-weight:500;white-space:nowrap}
+
+/* TABLE */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:11px;font-weight:500;color:var(--text2);text-align:left;padding:6px 10px;border-bottom:.5px solid var(--border);white-space:nowrap;background:var(--surface2)}
+td{padding:8px 10px;border-bottom:.5px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafaf8}
+tr.row-d td{background:rgba(252,235,235,.35)}
+tr.row-w td{background:rgba(250,238,218,.28)}
+tr:hover.row-d td{background:rgba(252,235,235,.55)}
+tr:hover.row-w td{background:rgba(250,238,218,.48)}
+td.num{text-align:right;color:var(--text2)}
+
+/* FILTER */
+.filter-bar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.filter-bar select{padding:5px 10px;font-size:12px;border:.5px solid var(--border-md);border-radius:var(--r);background:var(--surface);color:var(--text);height:30px;cursor:pointer}
+
+/* LAYOUT */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+
+/* CHART */
+.chart-wrap{position:relative;width:100%;height:210px}
+.clegend{display:flex;gap:14px;font-size:11px;color:var(--text2);margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.clegend span{display:flex;align-items:center;gap:4px}
+.csq{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.cline{width:18px;height:0;border-top:2px dashed #A32D2D;flex-shrink:0}
+
+/* TOGGLE */
+.tgroup{display:flex;border:.5px solid var(--border-md);border-radius:var(--r);overflow:hidden}
+.tbtn{padding:5px 13px;font-size:12px;cursor:pointer;border:none;background:transparent;color:var(--text2)}
+.tbtn.active{background:var(--text);color:#fff;font-weight:500}
+
+/* SECTION TOP */
+.sec-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.sec-top h2{font-size:13px;font-weight:700}
+
+/* PROGRESS */
+.prog-wrap{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:4px}
+.prog-fill{height:100%;border-radius:3px}
+
+/* FUNNEL */
+.funnel-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.fl{width:76px;font-size:11px;color:var(--text2);flex-shrink:0;text-align:right}
+.fb-wrap{flex:1;background:var(--surface2);border-radius:3px;height:20px;overflow:hidden}
+.fb{height:100%;border-radius:3px;display:flex;align-items:center;padding-left:7px;font-size:11px;font-weight:500;color:#fff;white-space:nowrap;min-width:30px}
+.fc{width:36px;font-size:11px;color:var(--text3);text-align:right;flex-shrink:0}
+
+/* STAB */
+.stab-row{display:flex;gap:4px;margin-bottom:10px}
+.stab{padding:3px 10px;font-size:12px;cursor:pointer;border-radius:var(--r);border:.5px solid transparent;color:var(--text2)}
+.stab.active{border-color:var(--border-md);background:var(--surface2);color:var(--text);font-weight:500}
+
+/* PIPELINE */
+.pipe-wrap{overflow-x:auto;margin-bottom:10px}
+.pipeline{display:flex;min-width:640px}
+.pipe-step{flex:1;text-align:center;padding:10px 4px;position:relative}
+.pipe-step:not(:last-child)::after{content:'';position:absolute;right:-5px;top:33%;width:9px;height:9px;border-top:1.5px solid var(--border-md);border-right:1.5px solid var(--border-md);transform:rotate(45deg);z-index:1}
+.pdot{width:26px;height:26px;border-radius:50%;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.pdot.done{background:#EAF3DE;color:var(--green)}
+.pdot.active{background:var(--blue-bg);color:var(--blue)}
+.pdot.delay{background:var(--red-bg);color:var(--red)}
+.pdot.wait{background:var(--surface2);color:var(--text3)}
+.plabel{font-size:10px;color:var(--text2);line-height:1.3}
+.pdays{font-size:10px;margin-top:3px}
+.pdays.ok{color:var(--green)}.pdays.warn{color:var(--amber)}.pdays.over{color:var(--red)}
+.legrow{display:flex;gap:12px;font-size:11px;color:var(--text2);flex-wrap:wrap;margin-top:8px;align-items:center}
+.legitem{display:flex;align-items:center;gap:4px}
+.legsq{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.pips{display:flex;gap:2px}
+.pip{width:13px;height:13px;border-radius:2px;flex-shrink:0}
+.pip.done{background:#C0DD97}.pip.active{background:#B5D4F4}.pip.delay{background:#F7C1C1}.pip.wait{background:#ddd}
+
+/* REASON */
+.reason-chip{display:inline-block;padding:1px 6px;border-radius:3px;font-size:10px;background:var(--surface2);color:var(--text2);border:.5px solid var(--border-md);cursor:pointer;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.reason-chip:hover{border-color:var(--text3)}
+.add-reason{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:3px;font-size:10px;border:.5px dashed var(--border-md);color:var(--text3);cursor:pointer;white-space:nowrap}
+.add-reason:hover{border-color:var(--text2);color:var(--text2)}
+
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;align-items:center;justify-content:center}
+.modal-ov.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--rl);padding:22px 24px;width:420px;max-width:90vw;border:.5px solid var(--border-md)}
+.modal-title{font-size:14px;font-weight:700;margin-bottom:3px}
+.modal-sub{font-size:12px;color:var(--text2);margin-bottom:16px}
+.modal label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;margin-top:12px}
+.modal label:first-of-type{margin-top:0}
+.modal select,.modal textarea{width:100%;padding:7px 10px;font-size:12px;border:.5px solid var(--border-md);border-radius:var(--r);background:var(--surface);color:var(--text);font-family:var(--font)}
+.modal textarea{resize:vertical;min-height:68px}
+.mactions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.btn{padding:6px 16px;font-size:12px;border-radius:var(--r);cursor:pointer;border:.5px solid var(--border-md);background:var(--surface);color:var(--text)}
+.btn:hover{background:var(--surface2)}
+.btn.primary{background:var(--text);border-color:var(--text);color:#fff}
+.btn.primary:hover{background:#333}
+
+@media(max-width:768px){
+  .two-col,.metrics-grid{grid-template-columns:1fr}
+  .main{padding:14px}
+  .hchips .chip:nth-child(3){display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="header">
+  <div style="display:flex;align-items:center">
+    <div class="hlogo">N</div>
+    <div class="htitle">N배송 직계약 영업 대시보드</div>
+  </div>
+  <div class="hchips">
+    <span class="chip red"><span class="cdot" style="background:var(--red)"></span>물류사 미배정 47건</span>
+    <span class="chip amber"><span class="cdot" style="background:var(--amber)"></span>리드타임 초과 23건</span>
+    <span class="chip">2026.03.27 기준</span>
+  </div>
+</div>
+
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('manager')">팀장/매니저 뷰</button>
+  <button class="tab-btn" onclick="switchTab('sales')">영업 담당자 뷰</button>
+  <button class="tab-btn" onclick="switchTab('onboard')">온보딩 담당자 뷰</button>
+</div>
+
+<div class="main">
+
+<!-- MANAGER -->
+<div class="panel active" id="panel-manager">
+  <div class="alert red"><div class="alert-icon">!</div><div><strong>입점 확정 후 물류사 미배정 47건</strong> — 즉시 배정이 필요한 셀러입니다. 온보딩 담당자 확인 필요.</div></div>
+  <div class="metrics-grid">
+    <div class="metric"><div class="metric-label">전체 진행 건</div><div class="metric-val">551</div><div class="metric-sub">이번달 신규 +48건</div></div>
+    <div class="metric"><div class="metric-label">입점 확정</div><div class="metric-val green">210</div><div class="metric-sub">전체의 38%</div></div>
+    <div class="metric"><div class="metric-label">물류사 미배정</div><div class="metric-val amber">47</div><div class="metric-sub">확정 후 미배정</div></div>
+    <div class="metric"><div class="metric-label">온보딩 리드타임 초과</div><div class="metric-val red">23</div><div class="metric-sub">단계 기준 초과 건</div></div>
+  </div>
+
+  <!-- 월별 영업 진척 -->
+  <div class="card">
+    <div class="sec-top">
+      <h2>월별 영업 진척 현황</h2>
+      <div class="tgroup">
+        <button class="tbtn active" onclick="setView('all',this)">전체</button>
+        <button class="tbtn" onclick="setView('db',this)">전략DB</button>
+        <button class="tbtn" onclick="setView('normal',this)">일반</button>
+      </div>
+    </div>
+    <div class="metrics-grid" id="monthly-kpi" style="margin-bottom:18px"></div>
+    <div class="two-col" style="margin-bottom:18px">
+      <div>
+        <div class="clegend">
+          <span><span class="csq" style="background:#85B7EB"></span>신규 인입</span>
+          <span><span class="csq" style="background:#639922"></span>Live 완료</span>
+          <span><span class="cline"></span>목표</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-main"></canvas></div>
+      </div>
+      <div>
+        <div class="clegend">
+          <span><span class="csq" style="background:#534AB7"></span>전략DB</span>
+          <span><span class="csq" style="background:#B4B2A9"></span>일반</span>
+        </div>
+        <div class="chart-wrap"><canvas id="chart-db"></canvas></div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div>
+        <div class="card-title" style="margin-bottom:10px">타겟 대비 LIVE 완료율</div>
+        <div id="target-bars"></div>
+      </div>
+      <div>
+        <div class="card-title" style="margin-bottom:6px">단계별 전환 퍼널</div>
+        <div class="stab-row">
+          <span class="stab active" onclick="setFunnel('all',this)">전체</span>
+          <span class="stab" onclick="setFunnel('db',this)">전략DB</span>
+          <span class="stab" onclick="setFunnel('normal',this)">일반</span>
+        </div>
+        <div id="funnel-area"></div>
+      </div>
+    </div>
+    <div class="card-title" style="margin-top:16px;margin-bottom:8px">월 x 단계 매트릭스</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>월</th><th style="text-align:right">신규 인입</th><th style="text-align:right">전략DB</th><th style="text-align:right">미팅 완료</th><th style="text-align:right">입점 확정</th><th style="text-align:right">Live 완료</th><th style="text-align:right">목표</th><th>달성율</th></tr></thead>
+        <tbody id="matrix-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <div class="card-title">사업팀별 현황</div>
+      <table>
+        <thead><tr><th>사업팀</th><th style="text-align:right">영업 건</th><th style="text-align:right">확정</th><th>물류사 미배정</th><th>리드타임 초과</th></tr></thead>
+        <tbody>
+          <tr><td>레저사업팀</td><td class="num">140</td><td class="num">56</td><td><span class="sign-amber">14</span></td><td><span class="sign-red">7</span></td></tr>
+          <tr><td>그로서리사업팀</td><td class="num">127</td><td class="num">52</td><td><span class="sign-amber">12</span></td><td><span class="sign-red">6</span></td></tr>
+          <tr><td>신선식품사업팀</td><td class="num">41</td><td class="num">14</td><td><span class="sign-amber">8</span></td><td><span class="sign-red">4</span></td></tr>
+          <tr><td>키즈사업팀</td><td class="num">30</td><td class="num">11</td><td><span class="sign-amber">6</span></td><td><span class="badge green">0</span></td></tr>
+          <tr><td>스포츠&amp;브랜드패션팀</td><td class="num">42</td><td class="num">18</td><td><span class="sign-amber">5</span></td><td><span class="badge green">0</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">전략DB 현황</div>
+      <table>
+        <thead><tr><th>구분</th><th style="text-align:right">전체</th><th style="text-align:right">확정</th><th>물류사 미배정</th><th style="text-align:right">완료</th></tr></thead>
+        <tbody>
+          <tr><td><span class="tag-db">전략DB</span></td><td class="num">313</td><td class="num">128</td><td><span class="sign-amber">29</span></td><td class="num">82</td></tr>
+          <tr><td><span class="tag-n">일반</span></td><td class="num">238</td><td class="num">82</td><td><span class="badge gray">18</span></td><td class="num">49</td></tr>
+        </tbody>
+      </table>
+      <div class="card-title" style="margin-top:14px;margin-bottom:8px">물류사별 온보딩 현황</div>
+      <table>
+        <thead><tr><th>물류사</th><th style="text-align:right">배정</th><th style="text-align:right">인계 완료</th><th>평균 리드타임</th></tr></thead>
+        <tbody>
+          <tr><td>컬리</td><td class="num">75</td><td class="num">58</td><td><span class="badge green">9.2일</span></td></tr>
+          <tr><td>아르고</td><td class="num">50</td><td class="num">34</td><td><span class="badge amber">14.1일</span></td></tr>
+          <tr><td>CJ대한통운</td><td class="num">36</td><td class="num">29</td><td><span class="badge green">11.3일</span></td></tr>
+          <tr><td>품고</td><td class="num">32</td><td class="num">20</td><td><span class="badge red">18.7일</span></td></tr>
+          <tr><td style="color:var(--text3)">미배정</td><td><span class="sign-amber">47</span></td><td class="num">-</td><td>-</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SALES -->
+<div class="panel" id="panel-sales">
+  <div class="alert red"><div class="alert-icon">!</div><div><strong>내 담당 건 중 온보딩 리드타임 초과 3건</strong> — 옛사랑한과(SKU 등록 +9일), 아이캔두잇(커솔마 등록 +7일), 벤디스(물류사 미배정). 온보딩 담당자에게 확인하세요.</div></div>
+  <div class="metrics-grid">
+    <div class="metric"><div class="metric-label">내 담당 건 (이정민)</div><div class="metric-val">44</div><div class="metric-sub">전략DB 31건 포함</div></div>
+    <div class="metric"><div class="metric-label">미팅 완료</div><div class="metric-val green">38</div><div class="metric-sub">진행률 86%</div></div>
+    <div class="metric"><div class="metric-label">입점 확정</div><div class="metric-val">19</div><div class="metric-sub">이번달 +4건</div></div>
+    <div class="metric"><div class="metric-label">리드타임 초과/미배정</div><div class="metric-val red">3</div><div class="metric-sub">즉시 확인 필요</div></div>
+  </div>
+  <div class="filter-bar">
+    <select id="sf-person" onchange="filterSales()">
+      <option value="">전체 담당자</option>
+      <option>이정민</option><option>이혜인</option><option>이소영</option><option>성보경</option>
+      <option>양승철</option><option>김민석</option><option>최윤아</option><option>최형민</option>
+      <option>서은교</option><option>박유진</option><option>이다희</option>
+    </select>
+    <select id="sf-model" onchange="filterSales()">
+      <option value="">전체 모델</option><option>상온</option><option>새벽배송</option><option>배송ONLY</option>
+    </select>
+    <select id="sf-status" onchange="filterSales()">
+      <option value="">전체 온보딩 상태</option>
+      <option value="delay">리드타임 초과/미배정만</option>
+      <option value="live">Live 완료</option>
+    </select>
+    <select id="sf-db" onchange="filterSales()">
+      <option value="">전략DB 전체</option><option value="db">전략DB만</option><option value="normal">일반만</option>
+    </select>
+  </div>
+  <div class="card">
+    <div class="card-title">영업 파이프라인</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>업체명</th><th>전략DB</th><th>모델</th><th>카테고리</th><th>셀러 구분</th><th>담당자</th><th>미팅 현황</th><th>입점 의사</th><th>물류사</th><th>온보딩 상태</th><th>리드타임 사유</th></tr></thead>
+        <tbody id="sales-body">
+          <tr data-person="이정민" data-model="상온" data-db="db" data-status="normal"><td><b>800도씨</b></td><td><span class="tag-db">전략DB</span></td><td><span class="badge gray">상온</span></td><td>캠핑</td><td><span class="badge gray">-</span></td><td>이정민</td><td><span class="badge green">미팅 완료</span></td><td><span class="badge gray">미결정</span></td><td><span class="badge gray">-</span></td><td><span class="badge gray">대기</span></td><td></td></tr>
+          <tr data-person="이정민" data-model="상온" data-db="db" data-status="normal"><td><b>홀리데이코리아</b></td><td><span class="tag-db">전략DB</span></td><td><span class="badge gray">상온</span></td><td>캠핑</td><td><span class="badge blue">상</span></td><td>이정민</td><td><span class="badge amber">일정 제안</span></td><td><span class="badge gray">미결정</span></td><td><span class="badge gray">-</span></td><td><span class="badge gray">-</span></td><td></td></tr>
+          <tr data-person="김민석" data-model="상온" data-db="db" data-status="delay" class="row-d"><td><b>옛사랑한과</b></td><td><span class="tag-db">전략DB</span></td><td><span class="badge gray">상온</span></td><td>과자/베이커리</td><td><span class="badge amber">중</span></td><td>김민석</td><td><span class="badge green">미팅 완료</span></td><td><span class="badge green">확정</span></td><td>아르고</td><td><span class="sign-red">리드타임 초과 +9일</span></td><td><span class="reason-chip" title="셀러 SKU 정보 미제출">셀러 SKU 정보 미제출</span></td></tr>
+          <tr data-person="이다희" data-model="새벽배송" data-db="normal" data-status="delay" class="row-d"><td><b>아이캔두잇</b></td><td><span class="tag-n">-</span></td><td><span class="badge blue">새벽배송</span></td><td>건강식품</td><td><span class="badge gray">-</span></td><td>이다희</td><td><span class="badge green">미팅 완료</span></td><td><span class="badge green">확정</span></td><td>컬리</td><td><span class="sign-red">리드타임 초과 +7일</span></td><td><span class="reason-chip" title="커솔마 담당자 미응답">커솔마 담당자 미응답</span></td></tr>
+          <tr data-person="박유진" data-model="상온" data-db="db" data-status="delay" class="row-w"><td><b>벤디스</b></td><td><span class="tag-db">전략DB</span></td><td><span class="badge gray">상온</span></td><td>수영복</td><td><span class="badge blue">상</span></td><td>박유진</td><td><span class="badge green">미팅 완료</span></td><td><span class="badge green">확정</span></td><td><span class="no-logi">미배정</span></td><td><span class="sign-amber">배정 필요</span></td><td><span class="reason-chip" title="물류사 용량 검토 중">물류사 용량 검토 중</span></td></tr>
+          <tr data-person="성보경" data-model="상온" data-db="normal" data-status="normal"><td><b>축구는장비빨</b></td><td><span class="tag-n">-</span></td><td><span class="badge gray">상온</span></td><td>축구</td><td><span class="badge blue">상</span></td><td>성보경</td><td><span class="badge green">미팅 완료</span></td><td><span class="badge gray">미결정</span></td><td>CJ대한통운</td><td><span class="badge blue">진행 중</span></td><td></td></tr>
+          <tr data-person="박유진" data-model="상온" data-db="db" data-status="normal"><td><b>스윔어바웃</b></td><td><span class="tag-db">전략DB</span></td><td><span class="badge gray">상온</span></td><td>수영용품</td><td><span class="badge blue">상</span></td><td>박유진</td><td><span class="badge green">미팅 완료</span></td><td><span class="badge gray">미결정</span></td><td>아르고</td><td><span class="badge blue">진행 중</span></td><td></td></tr>
+          <tr data-person="서은교" data-model="상온" data-db="normal" data-status="delay" class="row-w"><td><b>크라운구스</b></td><td><span class="tag-n">-</span></td><td><span class="badge gray">상온</span></td><td>가구/인테리어</td><td><span class="badge gray">-</span></td><td>서은교</td><td><span class="badge green">미팅 완료</span></td><td><span class="badge green">확정</span></td><td><span class="no-logi">미배정</span></td><td><span class="sign-amber">배정 필요</span></td><td></td></tr>
+          <tr data-person="이혜인" data-model="상온" data-db="normal" data-status="live"><td><b>LG전자인증점 유어아이디</b></td><td><span class="tag-n">-</span></td><td><span class="badge gray">상온</span></td><td>전자기기</td><td><span class="badge gray">-</span></td><td>이혜인</td><td><span class="badge green">미팅 완료</span></td><td><span class="badge green">확정</span></td><td>아르고</td><td><span class="badge green">Live 완료</span></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ONBOARD -->
+<div class="panel" id="panel-onboard">
+  <div class="alert red"><div class="alert-icon">!</div><div><strong>입점 확정 후 물류사 미배정 47건</strong> — 벤디스, 스포틀러, 닥터민스, 크라운구스 외 43개사. 즉시 배정 필요.</div></div>
+  <div class="metrics-grid">
+    <div class="metric"><div class="metric-label">온보딩 진행 중</div><div class="metric-val">87</div><div class="metric-sub">커솔마 이후 단계</div></div>
+    <div class="metric"><div class="metric-label">물류사 미배정</div><div class="metric-val amber">47</div><div class="metric-sub">즉시 배정 필요</div></div>
+    <div class="metric"><div class="metric-label">온보딩 리드타임 초과</div><div class="metric-val red">23</div><div class="metric-sub">단계 기준 초과</div></div>
+    <div class="metric"><div class="metric-label">이번달 Live 완료</div><div class="metric-val green">31</div><div class="metric-sub">목표 45건 대비 69%</div></div>
+  </div>
+  <div class="filter-bar">
+    <select id="of-logi" onchange="filterOnboard()"><option value="">전체 물류사</option><option>컬리</option><option>아르고</option><option>CJ대한통운</option><option>품고</option><option value="none">미배정</option></select>
+    <select id="of-mgr" onchange="filterOnboard()"><option value="">전체 N배송 담당자</option><option>박소영</option><option>고대석</option><option>정상협</option><option>문진섭</option></select>
+    <select id="of-status" onchange="filterOnboard()"><option value="">전체 상태</option><option value="sla">리드타임 초과만</option><option value="warn">미배정만</option><option value="normal">정상</option><option value="done">완료</option></select>
+    <select id="of-db" onchange="filterOnboard()"><option value="">전략DB 전체</option><option value="db">전략DB만</option><option value="normal">일반만</option></select>
+  </div>
+  <div class="card" style="margin-bottom:10px">
+    <div class="card-title">온보딩 단계 파이프라인</div>
+    <div class="pipe-wrap">
+      <div class="pipeline">
+        <div class="pipe-step"><div class="pdot done">✓</div><div class="plabel">커솔마<br>요청</div><div class="pdays ok">완료</div></div>
+        <div class="pipe-step"><div class="pdot done">✓</div><div class="plabel">커솔마<br>등록</div><div class="pdays ok">완료</div></div>
+        <div class="pipe-step"><div class="pdot done">✓</div><div class="plabel">물류사<br>배정</div><div class="pdays ok">완료</div></div>
+        <div class="pipe-step"><div class="pdot active">→</div><div class="plabel">물류사<br>인계</div><div class="pdays warn">+3일</div></div>
+        <div class="pipe-step"><div class="pdot wait">○</div><div class="plabel">SKU<br>등록</div><div class="pdays">대기</div></div>
+        <div class="pipe-step"><div class="pdot wait">○</div><div class="plabel">입고<br>요청</div><div class="pdays">대기</div></div>
+        <div class="pipe-step"><div class="pdot wait">○</div><div class="plabel">최초<br>재고일</div><div class="pdays">대기</div></div>
+        <div class="pipe-step"><div class="pdot wait">○</div><div class="plabel">Live<br>완료</div><div class="pdays">대기</div></div>
+      </div>
+    </div>
+    <div class="legrow">
+      <div class="legitem"><div class="legsq" style="background:#C0DD97"></div>완료</div>
+      <div class="legitem"><div class="legsq" style="background:#B5D4F4"></div>진행 중</div>
+      <div class="legitem"><div class="legsq" style="background:#F7C1C1"></div>리드타임 초과</div>
+      <div class="legitem"><div class="legsq" style="background:#ddd"></div>대기</div>
+      <div style="margin-left:auto;font-size:11px;color:var(--text3)">* 단계별 리드타임 기준 업데이트 예정</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">업체별 온보딩 진척 현황</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>업체명</th><th>전략DB</th><th>모델</th><th>카테고리 담당자</th><th>N배송 담당자</th><th>물류사</th><th>단계 진척</th><th>현재 단계</th><th>경과일</th><th>상태</th><th>리드타임 사유</th></tr></thead>
+        <tbody id="onboard-body">
+          <tr data-logi="아르고" data-mgr="박소영" data-status="sla" data-db="db" class="row-d"><td><b>옛사랑한과</b></td><td><span class="tag-db">전략DB</span></td><td><span class="badge gray">상온</span></td><td>김민석</td><td>박소영</td><td>아르고</td><td><div class="pips"><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip delay"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div></div></td><td style="font-size:11px">SKU 등록</td><td style="font-size:12px;color:var(--red);font-weight:600">+9일</td><td><span class="sign-red">리드타임 초과</span></td><td><span class="reason-chip" onclick="openModal('옛사랑한과','sla','셀러 SKU 정보 미제출')">셀러 SKU 정보 미제출</span></td></tr>
+          <tr data-logi="컬리" data-mgr="정상협" data-status="sla" data-db="normal" class="row-d"><td><b>아이캔두잇</b></td><td><span class="tag-n">-</span></td><td><span class="badge blue">새벽배송</span></td><td>이다희</td><td>정상협</td><td>컬리</td><td><div class="pips"><div class="pip done"></div><div class="pip delay"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div></div></td><td style="font-size:11px">커솔마 등록</td><td style="font-size:12px;color:var(--red);font-weight:600">+7일</td><td><span class="sign-red">리드타임 초과</span></td><td><span class="reason-chip" onclick="openModal('아이캔두잇','sla','커솔마 담당자 미응답')">커솔마 담당자 미응답</span></td></tr>
+          <tr data-logi="none" data-mgr="" data-status="warn" data-db="db" class="row-w"><td><b>벤디스</b></td><td><span class="tag-db">전략DB</span></td><td><span class="badge gray">상온</span></td><td>박유진</td><td>-</td><td><span class="no-logi">미배정</span></td><td><div class="pips"><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div></div></td><td style="font-size:11px">물류사 배정</td><td style="font-size:12px;color:var(--amber);font-weight:600">대기</td><td><span class="sign-amber">배정 필요</span></td><td><span class="reason-chip" onclick="openModal('벤디스','noLogi','물류사 용량 검토 중')">물류사 용량 검토 중</span></td></tr>
+          <tr data-logi="CJ대한통운" data-mgr="박소영" data-status="normal" data-db="normal"><td><b>축구는장비빨</b></td><td><span class="tag-n">-</span></td><td><span class="badge gray">상온</span></td><td>성보경</td><td>박소영</td><td>CJ대한통운</td><td><div class="pips"><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip active"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div></div></td><td style="font-size:11px">물류사 인계</td><td style="font-size:12px;color:var(--text2)">+3일</td><td><span class="badge blue">진행 중</span></td><td><span class="add-reason" onclick="openModal('축구는장비빨','sla','')">+ 사유 입력</span></td></tr>
+          <tr data-logi="아르고" data-mgr="고대석" data-status="normal" data-db="db"><td><b>스윔어바웃</b></td><td><span class="tag-db">전략DB</span></td><td><span class="badge gray">상온</span></td><td>박유진</td><td>고대석</td><td>아르고</td><td><div class="pips"><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip active"></div><div class="pip wait"></div><div class="pip wait"></div></div></td><td style="font-size:11px">입고 요청</td><td style="font-size:12px;color:var(--text2)">+1일</td><td><span class="badge blue">진행 중</span></td><td><span class="add-reason" onclick="openModal('스윔어바웃','sla','')">+ 사유 입력</span></td></tr>
+          <tr data-logi="none" data-mgr="" data-status="warn" data-db="normal" class="row-w"><td><b>크라운구스</b></td><td><span class="tag-n">-</span></td><td><span class="badge gray">상온</span></td><td>서은교</td><td>-</td><td><span class="no-logi">미배정</span></td><td><div class="pips"><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div><div class="pip wait"></div></div></td><td style="font-size:11px">물류사 배정</td><td style="font-size:12px;color:var(--amber);font-weight:600">대기</td><td><span class="sign-amber">배정 필요</span></td><td><span class="add-reason" onclick="openModal('크라운구스','noLogi','')">+ 사유 입력</span></td></tr>
+          <tr data-logi="아르고" data-mgr="고대석" data-status="done" data-db="normal"><td><b>LG전자인증점 유어아이디</b></td><td><span class="tag-n">-</span></td><td><span class="badge gray">상온</span></td><td>이혜인</td><td>고대석</td><td>아르고</td><td><div class="pips"><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div><div class="pip done"></div></div></td><td style="font-size:11px">Live 완료</td><td style="font-size:12px;color:var(--green)">완료</td><td><span class="badge green">Live 완료</span></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- MODAL -->
+<div class="modal-ov" id="modal-ov" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">리드타임 사유 입력</div>
+    <div class="modal-sub" id="modal-sub"></div>
+    <label>사유 유형</label>
+    <select id="modal-type">
+      <option value="">유형 선택</option>
+      <option>셀러 서류 미제출</option><option>셀러 SKU 정보 미제출</option>
+      <option>셀러 연락 안됨</option><option>커솔마 담당자 미응답</option>
+      <option>물류사 용량 검토 중</option><option>물류사 협의 중</option>
+      <option>입고 일정 미확정</option><option>내부 검토 중</option><option>기타</option>
+    </select>
+    <label>상세 메모 <span style="color:var(--text3);font-weight:400">(선택)</span></label>
+    <textarea id="modal-memo" placeholder="추가 내용을 입력하세요..."></textarea>
+    <div class="mactions">
+      <button class="btn" onclick="closeModal()">취소</button>
+      <button class="btn primary" onclick="saveReason()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* TAB */
+function switchTab(id){
+  ['manager','sales','onboard'].forEach((t,i)=>{
+    document.querySelectorAll('.tab-btn')[i].classList.toggle('active',t===id);
+    document.getElementById('panel-'+t).classList.toggle('active',t===id);
+  });
+}
+
+/* DATA */
+const months6=['10월','11월','12월','1월','2월','3월'];
+const raw={
+  all:{inflow:[6,12,26,206,116,106],meeting:[4,9,22,173,102,78],confirm:[4,7,13,77,56,22],live:[3,5,10,28,35,31],db:[3,6,20,116,78,61],normal:[3,6,6,90,38,45]},
+  db:{inflow:[3,6,20,116,78,61],meeting:[2,5,18,92,66,49],confirm:[2,4,10,42,38,13],live:[2,3,6,16,22,18],db:[3,6,20,116,78,61],normal:[0,0,0,0,0,0]},
+  normal:{inflow:[3,6,6,90,38,45],meeting:[2,4,4,81,36,29],confirm:[2,3,3,35,18,9],live:[1,2,4,12,13,13],db:[0,0,0,0,0,0],normal:[3,6,6,90,38,45]}
+};
+const targets=[38,45,50];
+const funnelDef={
+  all:[[465,'신규 인입','#378ADD'],[396,'미팅 완료','#1D9E75'],[210,'입점 확정','#534AB7'],[163,'물류사 배정','#BA7517'],[131,'Live 완료','#639922']],
+  db:[[284,'신규 인입','#378ADD'],[239,'미팅 완료','#1D9E75'],[121,'입점 확정','#534AB7'],[95,'물류사 배정','#BA7517'],[78,'Live 완료','#639922']],
+  normal:[[181,'신규 인입','#378ADD'],[157,'미팅 완료','#1D9E75'],[89,'입점 확정','#534AB7'],[68,'물류사 배정','#BA7517'],[53,'Live 완료','#639922']]
+};
+const matrixBase={
+  all:[['10~12월',44,29,35,24,18,'-'],['1월',206,116,173,77,28,38],['2월',116,78,102,56,35,45],['3월',106,61,78,22,31,50]],
+  db:[['10~12월',29,29,25,16,11,'-'],['1월',116,116,92,42,16,25],['2월',78,78,66,38,22,30],['3월',61,61,49,13,18,33]],
+  normal:[['10~12월',15,0,10,8,7,'-'],['1월',90,0,81,35,12,13],['2월',38,0,36,18,13,15],['3월',45,0,29,9,13,17]]
+};
+
+let curView='all', mainChart, dbChart;
+
+function setView(v,btn){
+  curView=v;
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildMonthly();
+}
+
+function buildMonthly(){
+  const d=raw[curView];
+  const live3=d.live.slice(3);
+  const inflow3=d.inflow.slice(3).reduce((a,b)=>a+b,0);
+  const totalLive=live3.reduce((a,b)=>a+b,0);
+  const totalTarget=targets.reduce((a,b)=>a+b,0);
+  const pct=Math.round(totalLive/totalTarget*100);
+  const db3=d.db.slice(3).reduce((a,b)=>a+b,0);
+  const dbRatio=Math.round(db3/inflow3*100);
+  const maxLive=Math.max(...live3);
+  const maxMon=['1월','2월','3월'][live3.indexOf(maxLive)];
+
+  document.getElementById('monthly-kpi').innerHTML=`
+    <div class="metric"><div class="metric-label">1~3월 신규 인입</div><div class="metric-val">${inflow3}</div><div class="metric-sub">전략DB ${dbRatio}% 포함</div></div>
+    <div class="metric"><div class="metric-label">1~3월 Live 완료</div><div class="metric-val ${pct>=80?'green':pct>=60?'amber':'red'}">${totalLive}</div><div class="metric-sub">목표 ${totalTarget}건</div></div>
+    <div class="metric"><div class="metric-label">목표 달성율</div><div class="metric-val ${pct>=80?'green':pct>=60?'amber':'red'}">${pct}%</div><div class="metric-sub">${totalLive} / ${totalTarget}건</div></div>
+    <div class="metric"><div class="metric-label">월평균 Live</div><div class="metric-val">${Math.round(totalLive/3)}</div><div class="metric-sub">최고 ${maxLive}건 (${maxMon})</div></div>
+  `;
+
+  /* 차트: 10~12월을 각 월로 쪼개서 보여주되 y축 최대값 고정 */
+  const maxY=Math.max(...d.inflow,...d.live,...targets)+20;
+
+  if(mainChart) mainChart.destroy();
+  mainChart=new Chart(document.getElementById('chart-main'),{
+    type:'bar',
+    data:{labels:months6,datasets:[
+      {label:'신규 인입',data:d.inflow,backgroundColor:'#85B7EB',borderRadius:3,borderSkipped:false,order:2,barPercentage:0.6,categoryPercentage:0.7},
+      {label:'Live 완료',data:d.live,backgroundColor:'#639922',borderRadius:3,borderSkipped:false,order:1,barPercentage:0.6,categoryPercentage:0.7},
+      {label:'목표',type:'line',data:[null,null,null,...targets],borderColor:'#A32D2D',borderWidth:1.5,borderDash:[4,3],pointRadius:0,fill:false,tension:0,order:0}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:11},color:'#888780'},border:{display:false}},
+        y:{min:0,suggestedMax:maxY,grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:11},color:'#888780',maxTicksLimit:6},border:{display:false}}
+      }
+    }
+  });
+
+  const maxY2=Math.max(...d.db.map((v,i)=>v+(d.normal[i]||0)))+20;
+  if(dbChart) dbChart.destroy();
+  dbChart=new Chart(document.getElementById('chart-db'),{
+    type:'bar',
+    data:{labels:months6,datasets:[
+      {label:'전략DB',data:d.db,backgroundColor:'#534AB7',borderRadius:3,borderSkipped:false,stack:'s',barPercentage:0.6,categoryPercentage:0.7},
+      {label:'일반',data:d.normal,backgroundColor:'#B4B2A9',borderRadius:3,borderSkipped:false,stack:'s',barPercentage:0.6,categoryPercentage:0.7}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{size:11},color:'#888780'},border:{display:false},stacked:true},
+        y:{min:0,suggestedMax:maxY2,grid:{color:'rgba(0,0,0,.05)'},ticks:{font:{size:11},color:'#888780',maxTicksLimit:6},border:{display:false},stacked:true}
+      }
+    }
+  });
+
+  /* target bars */
+  document.getElementById('target-bars').innerHTML=['1월','2월','3월'].map((m,i)=>{
+    const live=live3[i],tgt=targets[i];
+    const p=Math.min(Math.round(live/tgt*100),100);
+    const bc=p>=80?'#639922':p>=60?'#BA7517':'#A32D2D';
+    const cls=p>=80?'green':p>=60?'amber':'red';
+    return `<div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+        <span style="font-size:12px;font-weight:700">${m}</span>
+        <span style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:11px;color:var(--text2)">Live ${live}건 / 목표 ${tgt}건</span>
+          <span class="badge ${cls}">${p}%</span>
+        </span>
+      </div>
+      <div class="prog-wrap"><div class="prog-fill" style="width:${p}%;background:${bc}"></div></div>
+    </div>`;
+  }).join('');
+
+  buildMatrix(curView);
+}
+
+function buildMatrix(view){
+  document.getElementById('matrix-body').innerHTML=matrixBase[view].map(r=>{
+    const[m,inflow,db,meet,conf,live,tgt]=r;
+    const pct=tgt==='-'?null:Math.round(live/tgt*100);
+    const cls=pct===null?'gray':pct>=80?'green':pct>=60?'amber':'red';
+    return`<tr>
+      <td style="font-weight:700">${m}</td>
+      <td class="num">${inflow}</td>
+      <td class="num" style="color:var(--purple);font-weight:600">${db}</td>
+      <td class="num">${meet}</td>
+      <td class="num">${conf}</td>
+      <td class="num" style="color:var(--green);font-weight:600">${live}</td>
+      <td class="num">${tgt}</td>
+      <td><span class="badge ${cls}">${pct===null?'-':pct+'%'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function setFunnel(view,btn){
+  document.querySelectorAll('.stab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const rows=funnelDef[view];
+  const max=rows[0][0];
+  document.getElementById('funnel-area').innerHTML=rows.map(([val,label,color],i,arr)=>{
+    const pct=Math.round(val/max*100);
+    const conv=i===0?'':Math.round(val/arr[i-1][0]*100)+'%';
+    return`<div class="funnel-row">
+      <div class="fl">${label}</div>
+      <div class="fb-wrap"><div class="fb" style="width:${pct}%;background:${color}">${val}</div></div>
+      <div class="fc">${conv}</div>
+    </div>`;
+  }).join('');
+}
+
+/* FILTERS */
+function filterSales(){
+  const p=document.getElementById('sf-person').value;
+  const m=document.getElementById('sf-model').value;
+  const s=document.getElementById('sf-status').value;
+  const d=document.getElementById('sf-db').value;
+  document.querySelectorAll('#sales-body tr').forEach(r=>{
+    let show=true;
+    if(p&&r.dataset.person!==p)show=false;
+    if(m&&r.dataset.model!==m)show=false;
+    if(s==='delay'&&r.dataset.status!=='delay')show=false;
+    if(s==='live'&&r.dataset.status!=='live')show=false;
+    if(d==='db'&&r.dataset.db!=='db')show=false;
+    if(d==='normal'&&r.dataset.db!=='normal')show=false;
+    r.style.display=show?'':'none';
+  });
+}
+function filterOnboard(){
+  const l=document.getElementById('of-logi').value;
+  const m=document.getElementById('of-mgr').value;
+  const s=document.getElementById('of-status').value;
+  const d=document.getElementById('of-db').value;
+  document.querySelectorAll('#onboard-body tr').forEach(r=>{
+    let show=true;
+    if(l==='none'&&r.dataset.logi!=='none')show=false;
+    if(l&&l!=='none'&&r.dataset.logi!==l)show=false;
+    if(m&&r.dataset.mgr!==m)show=false;
+    if(s&&r.dataset.status!==s)show=false;
+    if(d==='db'&&r.dataset.db!=='db')show=false;
+    if(d==='normal'&&r.dataset.db!=='normal')show=false;
+    r.style.display=show?'':'none';
+  });
+}
+
+/* MODAL */
+let mTarget='';
+function openModal(name,type,existing){
+  mTarget=name;
+  const t={sla:'리드타임 초과 사유 입력/수정',noLogi:'물류사 미배정 사유 입력/수정'};
+  document.getElementById('modal-title').textContent=t[type]||'사유 입력';
+  document.getElementById('modal-sub').textContent='업체: '+name;
+  document.getElementById('modal-type').value=existing||'';
+  document.getElementById('modal-memo').value='';
+  document.getElementById('modal-ov').classList.add('open');
+}
+function closeModal(){document.getElementById('modal-ov').classList.remove('open');}
+function saveReason(){
+  const type=document.getElementById('modal-type').value;
+  const memo=document.getElementById('modal-memo').value.trim();
+  if(!type){closeModal();return;}
+  const label=memo?type+' / '+memo:type;
+  ['onboard-body','sales-body'].forEach(id=>{
+    document.querySelectorAll('#'+id+' tr').forEach(r=>{
+      if(r.cells[0]?.textContent?.trim()===mTarget){
+        const last=r.cells[r.cells.length-1];
+        last.innerHTML=`<span class="reason-chip" onclick="openModal('${mTarget}','sla','${type}')" title="${label}">${label}</span>`;
+      }
+    });
+  });
+  closeModal();
+}
+
+/* INIT */
+buildMonthly();
+setFunnel('all',document.querySelector('.stab'));
+</script>
+</body>
+</html>
